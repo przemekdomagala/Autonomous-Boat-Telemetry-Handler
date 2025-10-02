@@ -3,16 +3,21 @@
 <package format="3">
   <name>telemetry_handler</name>
   <version>0.0.0</version>
-  <description>Telemtry handler node</description>
+  <description>Telemetry handler node</description>
   <maintainer email="przemyslaw.domagala@solarboat.agh.edu.pl">mikolaj</maintainer>
-  <license>TODO: License declaration</license>
+  <license>Apache-2.0</license> <!-- Replace TODO with actual license -->
 
+  <!-- Build system -->
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <build_depend>rosidl_default_generators</build_depend>
-  <exec_depend>rosidl_default_runtime</exec_depend>
-  <member_of_group>rosidl_interface_packages</member_of_group>
+  <!-- Core runtime and build dependencies -->
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>can_msgs</depend>
 
+  <!-- Testing -->
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
@@ -20,4 +25,3 @@
     <build_type>ament_cmake</build_type>
   </export>
 </package>
-
