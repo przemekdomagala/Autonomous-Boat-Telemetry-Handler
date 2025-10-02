@@ -1,11 +1,13 @@
+stages:
+  - build
+
 before_script:
   - apt-get update
 
 build_project:
+  stage: build
   image: althack/ros2:humble-full
-
-stage: build
-script:
-  - git config --global url."https://oauth2:${CI_WORKER_CI_TOKEN}@gitlab.com/".insteadOf "https://gitlab.com/"
-  - git submodule init && git submodule update
-  - colcon build
+  script:
+    - git config --global url."https://oauth2:${CI_WORKER_CI_TOKEN}@gitlab.com/".insteadOf "https://gitlab.com/"
+    - git submodule init && git submodule update
+    - colcon build
