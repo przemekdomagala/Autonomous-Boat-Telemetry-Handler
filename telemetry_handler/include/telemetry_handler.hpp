@@ -6,6 +6,8 @@
 #include "geometry_msgs/msg/vector3_stamped.hpp"
 #include "geometry_msgs/msg/point.hpp"
 #include "sensor_msgs/msg/nav_sat_fix.hpp"
+#include "sensor_msgs/msg/image.hpp"
+#include "ros_interfaces/msg/state.hpp"
 
 // ros2 topics
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
@@ -52,12 +54,13 @@ private:
     */
     //TODO: replace comments with real ros2 subscribers
     rclcpp::Subscription<can_msgs::msg::Frame>::SharedPtr can_sub;
-    //state_sub
+    rclcpp::Subscription<ros_interfaces::msg::State>::SharedPtr state_sub;
     rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr obstacle_sub;
     rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr position_sub;
     rclcpp::Subscription<geometry_msgs::msg::Vector3Stamped>::SharedPtr velocity_sub;
     rclcpp::Subscription<geometry_msgs::msg::Point>::SharedPtr waypoints_sub;
-    //camera_sub
+    rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr camera_sub;
+    
     void InitializeROSSubscribers();
 
     std::vector<std::string> mqtt_topics;

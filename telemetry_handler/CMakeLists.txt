@@ -22,6 +22,7 @@ find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(can_msgs REQUIRED)
+find_package(ros_interfaces REQUIRED)
 
 include_directories(include)
 
@@ -37,6 +38,7 @@ ament_target_dependencies(telemetry_handler_node
   geometry_msgs
   sensor_msgs
   can_msgs
+  ros_interfaces
 )
 
 # Install target
