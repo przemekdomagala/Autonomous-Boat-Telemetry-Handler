@@ -8,6 +8,7 @@
 #include "sensor_msgs/msg/nav_sat_fix.hpp"
 #include "sensor_msgs/msg/image.hpp"
 #include "ros_interfaces/msg/state.hpp"
+#include "barka.h"
 
 // ros2 topics
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
@@ -62,8 +63,16 @@ private:
     rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr camera_sub;
     
     void InitializeROSSubscribers();
+    void CanCallback(const can_msgs::msg::Frame::SharedPtr msg);
 
     std::vector<std::string> mqtt_topics;
+
+    barka_bms_central_cell_voltages_t central_voltages;
+    barka_bms_central_data_t central_data;
+    barka_bms_slave_left_cell_voltages_t left_voltages;
+    barka_bms_slave_left_data_t left_data;
+    barka_bms_slave_right_cell_voltages_t right_voltages;
+    barka_bms_slave_right_data_t right_data;
 };
 
 #endif // TELEMETRY_HANDLER_HPP

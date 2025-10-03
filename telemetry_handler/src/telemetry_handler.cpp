@@ -1,6 +1,9 @@
 #include "telemetry_handler.hpp"
+#include "mode_mqtt_builder.hpp"
+#include "bms_mqtt_builder.hpp"
 
-TelemetryHandler::TelemetryHandler(): Node("telemetry_handler") {
+TelemetryHandler::TelemetryHandler(): Node("telemetry_handler"), central_voltages{}, central_data{}, 
+left_voltages{}, left_data{}, right_voltages{}, right_data{} {
     mqtt_topics = {
         MQTT_BATTERY_LEFT_TOPIC,
         MQTT_BATTERY_RIGHT_TOPIC,
@@ -13,6 +16,13 @@ TelemetryHandler::TelemetryHandler(): Node("telemetry_handler") {
         MQTT_WAYPOINT_TOPIC,
         MQTT_BOAT_STATE_TOPIC
     };
+
+    central_voltages.c1 = -1;
+    central_data.soc = -1;
+    left_voltages.c1 = -1;
+    left_data.soc = -1;
+    right_voltages.c1 = -1;
+    right_data.soc = -1;
 }
 
 void TelemetryHandler::InitializeROSSubscribers(){
@@ -54,4 +64,75 @@ void TelemetryHandler::InitializeROSSubscribers(){
 
 void TelemetryHandler::ControlLoop(){
     
+}
+
+void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
+    switch(msg->id){
+        case BARKA_VESSEL_OP_MODE_FRAME_ID: {
+            barka_vessel_op_mode_t mode;
+            barka_vessel_op_mode_unpack(&mode, msg->data.data(), BARKA_VESSEL_OP_MODE_LENGTH);
+            std::string json = BuildModeJson(mode);
+            RCLCPP_INFO(this->get_logger(), "Boat mode: %s", json.c_str());
+            break;
+        }
+        case BARKA_BMS_CENTRAL_CELL_VOLTAGES_FRAME_ID: {
+            barka_bms_central_cell_voltages_unpack(&central_voltages, msg->data.data(), BARKA_BMS_CENTRAL_CELL_VOLTAGES_LENGTH);
+            if(central_data.soc != -1){
+                std::string json = BuildCentralBatteryJson(central_voltages, central_data);
+                RCLCPP_INFO(this->get_logger(), "Central battery: %s", json.c_str());
+            }
+            break;
+        }
+        case BARKA_BMS_CENTRAL_DATA_FRAME_ID: {
+            barka_bms_central_data_unpack(&central_data, msg->data.data(), BARKA_BMS_CENTRAL_DATA_LENGTH);
+            if(central_voltages.c1 != -1){
+                std::string json = BuildCentralBatteryJson(central_voltages, central_data);
+                RCLCPP_INFO(this->get_logger(), "Central battery: %s", json.c_str());
+            
+                std::string power_json = BuildCentralPowerConsumptionJson(central_data);
+                RCLCPP_INFO(this->get_logger(), "Central power consumption: %s", power_json.c_str());
+            }
+            break;
+        }
+        case BARKA_BMS_SLAVE_LEFT_CELL_VOLTAGES_FRAME_ID: {
+            barka_bms_slave_left_cell_voltages_unpack(&left_voltages, msg->data.data(), BARKA_BMS_SLAVE_LEFT_CELL_VOLTAGES_LENGTH);
+            if(left_data.soc != -1){
+                std::string json = BuildLeftBatteryJson(left_voltages, left_data);
+                RCLCPP_INFO(this->get_logger(), "Left battery: %s", json.c_str());
+            }   
+            break;
+        }
+        case BARKA_BMS_SLAVE_LEFT_DATA_FRAME_ID: {
+            barka_bms_slave_left_data_unpack(&left_data, msg->data.data(), BARKA_BMS_SLAVE_LEFT_DATA_LENGTH);
+            if(left_voltages.c1 != -1){
+                std::string json = BuildLeftBatteryJson(left_voltages, left_data);
+                RCLCPP_INFO(this->get_logger(), "Left battery: %s", json.c_str());
+
+                std::string power_json = BuildLeftPowerConsumptionJson(left_data);
+                RCLCPP_INFO(this->get_logger(), "Left power consumption: %s", power_json.c_str());
+            }
+            break;
+        }
+        case BARKA_BMS_SLAVE_RIGHT_CELL_VOLTAGES_FRAME_ID: {
+            barka_bms_slave_right_cell_voltages_unpack(&right_voltages, msg->data.data(), BARKA_BMS_SLAVE_RIGHT_CELL_VOLTAGES_LENGTH);
+            if(right_data.soc != -1){
+                std::string json = BuildRightBatteryJson(right_voltages, right_data);
+                RCLCPP_INFO(this->get_logger(), "Right battery: %s", json.c_str());
+            }
+            break;
+        }
+        case BARKA_BMS_SLAVE_RIGHT_DATA_FRAME_ID: {
+            barka_bms_slave_right_data_unpack(&right_data, msg->data.data(), BARKA_BMS_SLAVE_RIGHT_DATA_LENGTH);
+            if(right_voltages.c1 != -1){
+                std::string json = BuildRightBatteryJson(right_voltages, right_data);
+                RCLCPP_INFO(this->get_logger(), "Right battery: %s", json.c_str());
+
+                std::string power_json = BuildRightPowerConsumptionJson(right_data);
+                RCLCPP_INFO(this->get_logger(), "Right power consumption: %s", power_json.c_str());
+            }
+            break;
+        }
+        default:
+            break;
+    }
 }
