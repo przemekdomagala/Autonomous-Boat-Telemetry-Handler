@@ -5,7 +5,7 @@
 #include <string>
 
 
-inline std::string BuildCentralBatteryJson(barka_bms_central_cell_voltages_t voltages, barka_bms_central_data_t data){
+inline std::string buildCentralBatteryJson(barka_bms_central_cell_voltages_t voltages, barka_bms_central_data_t data){
     
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
@@ -18,7 +18,7 @@ inline std::string BuildCentralBatteryJson(barka_bms_central_cell_voltages_t vol
     return json + "}";
 }
 
-inline std::string BuildLeftBatteryJson(barka_bms_slave_left_cell_voltages_t voltages, barka_bms_slave_left_data_t data){
+inline std::string buildLeftBatteryJson(barka_bms_slave_left_cell_voltages_t voltages, barka_bms_slave_left_data_t data){
     
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
@@ -31,7 +31,7 @@ inline std::string BuildLeftBatteryJson(barka_bms_slave_left_cell_voltages_t vol
     return json + "}";
 }
 
-inline std::string BuildRightBatteryJson(barka_bms_slave_right_cell_voltages_t voltages, barka_bms_slave_right_data_t data){
+inline std::string buildRightBatteryJson(barka_bms_slave_right_cell_voltages_t voltages, barka_bms_slave_right_data_t data){
     
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
@@ -44,21 +44,21 @@ inline std::string BuildRightBatteryJson(barka_bms_slave_right_cell_voltages_t v
     return json + "}";
 }
 
-inline std::string BuildCentralPowerConsumptionJson(barka_bms_central_data_t data){
+inline std::string buildCentralPowerConsumptionJson(barka_bms_central_data_t data){
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
     json += "\"consumption\": " + std::to_string(data.power) + "";
     return json + "}";
 }
 
-inline std::string BuildLeftPowerConsumptionJson(barka_bms_slave_left_data_t data){
+inline std::string buildLeftPowerConsumptionJson(barka_bms_slave_left_data_t data){
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
     json += "\"consumption\": " + std::to_string(data.power) + "";
     return json + "}";
 }
 
-inline std::string BuildRightPowerConsumptionJson(barka_bms_slave_right_data_t data){
+inline std::string buildRightPowerConsumptionJson(barka_bms_slave_right_data_t data){
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
     json += "\"consumption\": " + std::to_string(data.power) + "";
