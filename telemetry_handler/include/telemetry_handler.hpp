@@ -12,6 +12,7 @@
 #include <mqtt/async_client.h>
 
 // ros2 topics
+//TODO: change topics to the correct ones
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
 static constexpr auto ROS2_VESSEL_STATE_TOPIC = "barka-telemetry/state";
 static constexpr auto ROS2_OBSTACLES_TOPIC = "barka-telemetry/obstacle";
@@ -58,16 +59,16 @@ private:
     void CanCallback(const can_msgs::msg::Frame::SharedPtr msg);
     void PublishMQTTMessage(const std::string& topic, const std::string& payload);
 
-    std::vector<std::string> mqtt_topics;
-
     barka_bms_central_cell_voltages_t central_voltages;
     barka_bms_central_data_t central_data;
     barka_bms_slave_left_cell_voltages_t left_voltages;
     barka_bms_slave_left_data_t left_data;
     barka_bms_slave_right_cell_voltages_t right_voltages;
     barka_bms_slave_right_data_t right_data;
+    
     float heading;
 
+    std::vector<std::string> mqtt_topics;
     mqtt::async_client mqtt_client;
     mqtt::connect_options mqtt_conn_opts;
 };
