@@ -42,7 +42,6 @@ class TelemetryHandler: public rclcpp::Node {
 
 public:
     TelemetryHandler();
-    void ControlLoop();
 
 private:
     // Subscribers
@@ -56,7 +55,6 @@ private:
     camera sub
     heading sub
     */
-    //TODO: replace comments with real ros2 subscribers
     rclcpp::Subscription<can_msgs::msg::Frame>::SharedPtr can_sub;
     rclcpp::Subscription<ros_interfaces::msg::State>::SharedPtr state_sub;
     rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr obstacle_sub;
@@ -79,18 +77,6 @@ private:
     barka_bms_slave_right_cell_voltages_t right_voltages;
     barka_bms_slave_right_data_t right_data;
     float heading;
-
-    // MQTT messages
-    void PublishBatteryLeft(barka_bms_slave_left_cell_voltages_t voltages, barka_bms_slave_left_data_t data);
-    void PublishBatteryRight(barka_bms_slave_right_cell_voltages_t voltages, barka_bms_slave_right_data_t data);
-    void PublishBatteryCentral(barka_bms_central_cell_voltages_t voltages, barka_bms_central_data_t data);
-    void PublishPosition(const sensor_msgs::msg::NavSatFix& gpsData, float heading);
-    void PublishVelocity(const geometry_msgs::msg::Vector3Stamped& velocity);
-    void PublishPowerConsumption(const barka_bms_central_data_t& data);
-    void PublishBoatMode(const ros_interfaces::msg::State& state);
-    void PublishObstaclePos(const sensor_msgs::msg::NavSatFix& obstacle);
-    void PublishWaypoint(const geometry_msgs::msg::Point& waypoint);
-    void PublishBoatState(const ros_interfaces::msg::State& state);
 
     mqtt::async_client mqtt_client;
     mqtt::connect_options mqtt_conn_opts;

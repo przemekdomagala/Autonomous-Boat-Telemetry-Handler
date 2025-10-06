@@ -125,11 +125,6 @@ void TelemetryHandler::PublishMQTTMessage(const std::string& topic, const std::s
     }
 }
 
-
-void TelemetryHandler::ControlLoop(){
-    
-}
-
 void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
     switch(msg->id){
         case BARKA_VESSEL_OP_MODE_FRAME_ID: {
