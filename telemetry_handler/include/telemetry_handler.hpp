@@ -45,16 +45,6 @@ public:
 
 private:
     // Subscribers
-    /*
-    can sub
-    state sub
-    obstacles sub
-    position sub
-    velocity sub
-    waypoint sub
-    camera sub
-    heading sub
-    */
     rclcpp::Subscription<can_msgs::msg::Frame>::SharedPtr can_sub;
     rclcpp::Subscription<ros_interfaces::msg::State>::SharedPtr state_sub;
     rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr obstacle_sub;
