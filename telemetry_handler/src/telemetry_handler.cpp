@@ -16,7 +16,10 @@ TelemetryHandler::TelemetryHandler()
       right_voltages{},
       right_data{},
       heading{0.0f},
-      mqtt_client(MQTT_SERVER_ADDRESS) // <-- initialize with server address
+      power_consumption_left{0.0f},
+      power_consumption_right{0.0f},
+      power_consumption_central{0.0f},
+      mqtt_client(MQTT_SERVER_ADDRESS) 
 {
     mqtt_topics = {
         MQTT_BATTERY_LEFT_TOPIC,
@@ -125,6 +128,15 @@ void TelemetryHandler::PublishMQTTMessage(const std::string& topic, const std::s
     }
 }
 
+void TelemetryHandler::ControlLoop() {
+    float power_consumption = power_consumption_left + power_consumption_right + power_consumption_central;
+    std::string json = buildTotalPowerConsumptionJson(power_consumption);
+    PublishMQTTMessage(MQTT_POWER_CONSUMPTION_TOPIC, json);
+    power_consumption_left = 0.0f;
+    power_consumption_right = 0.0f;
+    power_consumption_central = 0.0f;
+}
+
 void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
     switch(msg->id){
         case BARKA_VESSEL_OP_MODE_FRAME_ID: {
@@ -150,10 +162,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
                 std::string json = buildCentralBatteryJson(central_voltages, central_data);
                 RCLCPP_INFO(this->get_logger(), "Central battery: %s", json.c_str());
                 PublishMQTTMessage(MQTT_BATTERY_CENTRAL_TOPIC, json);
-            
-                std::string power_json = buildCentralPowerConsumptionJson(central_data);
-                RCLCPP_INFO(this->get_logger(), "Central power consumption: %s", power_json.c_str());
-                PublishMQTTMessage(MQTT_POWER_CONSUMPTION_TOPIC, power_json);
+                power_consumption_central = central_data.power;
             }
             break;
         }
@@ -172,10 +181,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
                 std::string json = buildLeftBatteryJson(left_voltages, left_data);
                 RCLCPP_INFO(this->get_logger(), "Left battery: %s", json.c_str());
                 PublishMQTTMessage(MQTT_BATTERY_LEFT_TOPIC, json);
-
-                std::string power_json = buildLeftPowerConsumptionJson(left_data);
-                RCLCPP_INFO(this->get_logger(), "Left power consumption: %s", power_json.c_str());
-                PublishMQTTMessage(MQTT_POWER_CONSUMPTION_TOPIC, power_json);
+                power_consumption_left = left_data.power;
             }
             break;
         }
@@ -194,10 +200,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
                 std::string json = buildRightBatteryJson(right_voltages, right_data);
                 RCLCPP_INFO(this->get_logger(), "Right battery: %s", json.c_str());
                 PublishMQTTMessage(MQTT_BATTERY_RIGHT_TOPIC, json);
-
-                std::string power_json = buildRightPowerConsumptionJson(right_data);
-                RCLCPP_INFO(this->get_logger(), "Right power consumption: %s", power_json.c_str());
-                PublishMQTTMessage(MQTT_POWER_CONSUMPTION_TOPIC, power_json);
+                power_consumption_right = right_data.power;
             }
             break;
         }

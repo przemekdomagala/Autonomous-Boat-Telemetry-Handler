@@ -65,4 +65,11 @@ inline std::string buildRightPowerConsumptionJson(barka_bms_slave_right_data_t d
     return json + "}";
 }
 
+inline std::string buildTotalPowerConsumptionJson(float consumption){
+    std::string json = "{";
+    json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
+    json += "\"consumption\": " + std::to_string(consumption) + "";
+    return json + "}";
+}
+
 #endif // BATTERY_MQTT_BUILDER_HPP

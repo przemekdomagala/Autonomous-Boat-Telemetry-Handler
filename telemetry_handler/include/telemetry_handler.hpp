@@ -14,12 +14,12 @@
 // ros2 topics
 //TODO: change topics to the correct ones
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
-static constexpr auto ROS2_VESSEL_STATE_TOPIC = "barka-telemetry/state";
-static constexpr auto ROS2_OBSTACLES_TOPIC = "barka-telemetry/obstacle";
-static constexpr auto ROS2_POSITION_TOPIC = "barka-telemetry/position";
-static constexpr auto ROS2_VELOCITY_TOPIC = "barka-telemetry/velocity";
-static constexpr auto ROS2_WAYPOINT_TOPIC = "barka-telemetry/waypoint";
-static constexpr auto ROS2_CAMERA_TOPIC = "barka-telemetry/camera";
+static constexpr auto ROS2_VESSEL_STATE_TOPIC = "state";
+static constexpr auto ROS2_OBSTACLES_TOPIC = "obstacle";
+static constexpr auto ROS2_POSITION_TOPIC = "position";
+static constexpr auto ROS2_VELOCITY_TOPIC = "velocity";
+static constexpr auto ROS2_WAYPOINT_TOPIC = "waypoint";
+static constexpr auto ROS2_CAMERA_TOPIC = "camera";
 static constexpr auto ROS2_HEADING_TOPIC = "filter/euler";
 
 // mqtt configuration
@@ -58,6 +58,7 @@ private:
     void InitializeROSSubscribers();
     void CanCallback(const can_msgs::msg::Frame::SharedPtr msg);
     void PublishMQTTMessage(const std::string& topic, const std::string& payload);
+    void ControlLoop();
 
     barka_bms_central_cell_voltages_t central_voltages;
     barka_bms_central_data_t central_data;
@@ -67,6 +68,9 @@ private:
     barka_bms_slave_right_data_t right_data;
     
     float heading;
+    float power_consumption_right;
+    float power_consumption_left;
+    float power_consumption_central;
 
     std::vector<std::string> mqtt_topics;
     mqtt::async_client mqtt_client;
