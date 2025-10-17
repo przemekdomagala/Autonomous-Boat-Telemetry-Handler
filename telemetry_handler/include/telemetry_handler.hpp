@@ -14,13 +14,13 @@
 // ros2 topics
 //TODO: change topics to the correct ones
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
-static constexpr auto ROS2_VESSEL_STATE_TOPIC = "state";
-static constexpr auto ROS2_OBSTACLES_TOPIC = "obstacle";
-static constexpr auto ROS2_POSITION_TOPIC = "position";
-static constexpr auto ROS2_VELOCITY_TOPIC = "velocity";
-static constexpr auto ROS2_WAYPOINT_TOPIC = "waypoint";
-static constexpr auto ROS2_CAMERA_TOPIC = "camera";
-static constexpr auto ROS2_HEADING_TOPIC = "filter/euler";
+static constexpr auto ROS2_VESSEL_STATE_TOPIC = "/state";
+static constexpr auto ROS2_OBSTACLES_TOPIC = "/obstacle";
+static constexpr auto ROS2_POSITION_TOPIC = "/position";
+static constexpr auto ROS2_VELOCITY_TOPIC = "/velocity";
+static constexpr auto ROS2_WAYPOINT_TOPIC = "/waypoint";
+static constexpr auto ROS2_CAMERA_TOPIC = "/camera";
+static constexpr auto ROS2_HEADING_TOPIC = "/filter/euler";
 
 // mqtt configuration
 static constexpr auto MQTT_SERVER_ADDRESS = "tcp://127.0.0.1:1883";
@@ -68,8 +68,8 @@ private:
     barka_bms_slave_right_data_t right_data;
     
     float heading;
-    float power_consumption_right;
     float power_consumption_left;
+    float power_consumption_right;
     float power_consumption_central;
 
     std::vector<std::string> mqtt_topics;
