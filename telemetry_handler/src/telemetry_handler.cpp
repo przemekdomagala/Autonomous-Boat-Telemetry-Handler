@@ -6,6 +6,8 @@
 #include "boat_state_mqtt_builder.hpp"
 #include "obstacle_mqtt_builder.hpp"
 #include "waypoint_mqtt_builder.hpp"
+#include <cstdlib>
+#include <cstring> 
 
 TelemetryHandler::TelemetryHandler()
     : Node("telemetry_handler"),
@@ -21,17 +23,27 @@ TelemetryHandler::TelemetryHandler()
       power_consumption_central{0.0f},
       mqtt_client(MQTT_SERVER_ADDRESS) 
 {
+    // Get TOPIC_HASH from environment variable
+    const char* topic_hash_env = std::getenv("TOPIC_HASH");
+    if (topic_hash_env != nullptr && strlen(topic_hash_env) > 0) {
+        topic_hash_ = std::string(topic_hash_env);
+        RCLCPP_INFO(this->get_logger(), "Using TOPIC_HASH: %s", topic_hash_.c_str());
+    } else {
+        topic_hash_ = "";
+        RCLCPP_INFO(this->get_logger(), "No TOPIC_HASH set, using default topics");
+    }
+
     mqtt_topics = {
-        MQTT_BATTERY_LEFT_TOPIC,
-        MQTT_BATTERY_RIGHT_TOPIC,
-        MQTT_BATTERY_CENTRAL_TOPIC,
-        MQTT_POSITION_TOPIC,
-        MQTT_VELOCITY_TOPIC,
-        MQTT_POWER_CONSUMPTION_TOPIC,
-        MQTT_BOAT_MODE_TOPIC,
-        MQTT_OBSTACLE_POS_TOPIC,
-        MQTT_WAYPOINT_TOPIC,
-        MQTT_BOAT_STATE_TOPIC
+        GetTopicWithHash(MQTT_BATTERY_LEFT_TOPIC_BASE),
+        GetTopicWithHash(MQTT_BATTERY_RIGHT_TOPIC_BASE),
+        GetTopicWithHash(MQTT_BATTERY_CENTRAL_TOPIC_BASE),
+        GetTopicWithHash(MQTT_POSITION_TOPIC_BASE),
+        GetTopicWithHash(MQTT_VELOCITY_TOPIC_BASE),
+        GetTopicWithHash(MQTT_POWER_CONSUMPTION_TOPIC_BASE),
+        GetTopicWithHash(MQTT_BOAT_MODE_TOPIC_BASE),
+        GetTopicWithHash(MQTT_OBSTACLE_POS_TOPIC_BASE),
+        GetTopicWithHash(MQTT_WAYPOINT_TOPIC_BASE),
+        GetTopicWithHash(MQTT_BOAT_STATE_TOPIC_BASE)
     };
 
     mqtt_conn_opts.set_keep_alive_interval(20);
@@ -51,6 +63,17 @@ TelemetryHandler::TelemetryHandler()
     left_data.soc = 0;
     right_voltages.c1 = 0;
     right_data.soc = 0;
+    
+    // Initialize ROS subscribers
+    InitializeROSSubscribers();
+    RCLCPP_INFO(this->get_logger(), "ROS subscribers initialized");
+}
+
+std::string TelemetryHandler::GetTopicWithHash(const std::string& base_topic) {
+    if (topic_hash_.empty()) {
+        return base_topic;
+    }
+    return topic_hash_ + "/" + base_topic;
 }
 
 void TelemetryHandler::InitializeROSSubscribers(){
@@ -63,35 +86,35 @@ void TelemetryHandler::InitializeROSSubscribers(){
         ROS2_VESSEL_STATE_TOPIC, 10, [this](const ros_interfaces::msg::State::SharedPtr msg) {
             RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Current mission: %s", msg->mission.c_str());
             auto json = buildBoatStateJson(*msg);
-            PublishMQTTMessage(MQTT_BOAT_STATE_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_BOAT_STATE_TOPIC_BASE), json);
         });
 
     obstacle_sub = this->create_subscription<sensor_msgs::msg::NavSatFix>(
         ROS2_OBSTACLES_TOPIC, 10, [this](const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
             RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Lat: '%f', Lon: '%f'", msg->latitude, msg->longitude);
             auto json = buildObstacleMqttMessage(*msg);
-            PublishMQTTMessage(MQTT_OBSTACLE_POS_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_OBSTACLE_POS_TOPIC_BASE), json);
         });
 
     position_sub = this->create_subscription<sensor_msgs::msg::NavSatFix>(
         ROS2_POSITION_TOPIC, 10, [this](const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
             RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Lat: '%f', Lon: '%f'", msg->latitude, msg->longitude);
             auto json = buildPositionMqttMessage(*msg, heading);
-            PublishMQTTMessage(MQTT_POSITION_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_POSITION_TOPIC_BASE), json);
         });
 
     velocity_sub = this->create_subscription<geometry_msgs::msg::Vector3Stamped>(
         ROS2_VELOCITY_TOPIC, 10, [this](const geometry_msgs::msg::Vector3Stamped::SharedPtr msg) {
             RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "velocity x: '%f', y: '%f', z: '%f'", msg->vector.x, msg->vector.y, msg->vector.z);
             auto json = buildVelocityMqttMessage(*msg);
-            PublishMQTTMessage(MQTT_VELOCITY_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_VELOCITY_TOPIC_BASE), json);
         });
 
     waypoints_sub = this->create_subscription<sensor_msgs::msg::NavSatFix>(
         ROS2_WAYPOINT_TOPIC, 10, [this](const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
             RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Lat: '%f', Lon: '%f'", msg->latitude, msg->longitude);
             auto json = buildWaypointMqttMessage(*msg);
-            PublishMQTTMessage(MQTT_WAYPOINT_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_WAYPOINT_TOPIC_BASE), json);
         });
 
     camera_sub = this->create_subscription<sensor_msgs::msg::Image>(
@@ -131,7 +154,7 @@ void TelemetryHandler::PublishMQTTMessage(const std::string& topic, const std::s
 void TelemetryHandler::ControlLoop() {
     float power_consumption = power_consumption_left + power_consumption_right + power_consumption_central;
     std::string json = buildTotalPowerConsumptionJson(power_consumption);
-    PublishMQTTMessage(MQTT_POWER_CONSUMPTION_TOPIC, json);
+    PublishMQTTMessage(GetTopicWithHash(MQTT_POWER_CONSUMPTION_TOPIC_BASE), json);
     power_consumption_left = 0.0f;
     power_consumption_right = 0.0f;
     power_consumption_central = 0.0f;
@@ -143,7 +166,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             barka_vessel_op_mode_t mode;
             barka_vessel_op_mode_unpack(&mode, msg->data.data(), BARKA_VESSEL_OP_MODE_LENGTH);
             std::string json = buildModeJson(mode);
-            PublishMQTTMessage(MQTT_BOAT_MODE_TOPIC, json);
+            PublishMQTTMessage(GetTopicWithHash(MQTT_BOAT_MODE_TOPIC_BASE), json);
             RCLCPP_INFO(this->get_logger(), "Boat mode: %s", json.c_str());
             break;
         }
@@ -151,7 +174,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             barka_bms_central_cell_voltages_unpack(&central_voltages, msg->data.data(), BARKA_BMS_CENTRAL_CELL_VOLTAGES_LENGTH);
             if(central_data.soc != 0){
                 std::string json = buildCentralBatteryJson(central_voltages, central_data);
-                PublishMQTTMessage(MQTT_BATTERY_CENTRAL_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_CENTRAL_TOPIC_BASE), json);
                 RCLCPP_INFO(this->get_logger(), "Central battery: %s", json.c_str());
             }
             break;
@@ -161,7 +184,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             if(central_voltages.c1 != 0){
                 std::string json = buildCentralBatteryJson(central_voltages, central_data);
                 RCLCPP_INFO(this->get_logger(), "Central battery: %s", json.c_str());
-                PublishMQTTMessage(MQTT_BATTERY_CENTRAL_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_CENTRAL_TOPIC_BASE), json);
                 power_consumption_central = central_data.power;
             }
             break;
@@ -171,7 +194,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             if(left_data.soc != 0){
                 std::string json = buildLeftBatteryJson(left_voltages, left_data);
                 RCLCPP_INFO(this->get_logger(), "Left battery: %s", json.c_str());
-                PublishMQTTMessage(MQTT_BATTERY_LEFT_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_LEFT_TOPIC_BASE), json);
             }   
             break;
         }
@@ -180,7 +203,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             if(left_voltages.c1 != 0){
                 std::string json = buildLeftBatteryJson(left_voltages, left_data);
                 RCLCPP_INFO(this->get_logger(), "Left battery: %s", json.c_str());
-                PublishMQTTMessage(MQTT_BATTERY_LEFT_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_LEFT_TOPIC_BASE), json);
                 power_consumption_left = left_data.power;
             }
             break;
@@ -190,7 +213,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             if(right_data.soc != 0){
                 std::string json = buildRightBatteryJson(right_voltages, right_data);
                 RCLCPP_INFO(this->get_logger(), "Right battery: %s", json.c_str());
-                PublishMQTTMessage(MQTT_BATTERY_RIGHT_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_RIGHT_TOPIC_BASE), json);
             }
             break;
         }
@@ -199,7 +222,7 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
             if(right_voltages.c1 != 0){
                 std::string json = buildRightBatteryJson(right_voltages, right_data);
                 RCLCPP_INFO(this->get_logger(), "Right battery: %s", json.c_str());
-                PublishMQTTMessage(MQTT_BATTERY_RIGHT_TOPIC, json);
+                PublishMQTTMessage(GetTopicWithHash(MQTT_BATTERY_RIGHT_TOPIC_BASE), json);
                 power_consumption_right = right_data.power;
             }
             break;

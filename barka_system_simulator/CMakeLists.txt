@@ -11,6 +11,10 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(ros_interfaces REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 
 add_executable(barka_system_simulator_node
   src/barka_system_simulator.cpp
@@ -18,7 +22,11 @@ add_executable(barka_system_simulator_node
 )
 
 ament_target_dependencies(barka_system_simulator_node
-  rclcpp)
+  rclcpp
+  ros_interfaces
+  sensor_msgs
+  geometry_msgs
+  std_msgs)
 
 target_include_directories(barka_system_simulator_node PRIVATE
   include

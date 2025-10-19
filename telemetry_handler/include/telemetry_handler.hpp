@@ -23,20 +23,20 @@ static constexpr auto ROS2_CAMERA_TOPIC = "/camera";
 static constexpr auto ROS2_HEADING_TOPIC = "/filter/euler";
 
 // mqtt configuration
-static constexpr auto MQTT_SERVER_ADDRESS = "tcp://127.0.0.1:1883";
+static constexpr auto MQTT_SERVER_ADDRESS = "tcp://broker.hivemq.com";
 static constexpr auto MQTT_CLIENT_ID = "barka_telemetry_node";
 
-// mqtt topics
-static constexpr auto MQTT_BATTERY_LEFT_TOPIC = "telemetry/barka/battery_left";
-static constexpr auto MQTT_BATTERY_RIGHT_TOPIC = "telemetry/barka/battery_right";
-static constexpr auto MQTT_BATTERY_CENTRAL_TOPIC = "telemetry/barka/battery_central";
-static constexpr auto MQTT_POSITION_TOPIC = "telemetry/barka/position";
-static constexpr auto MQTT_VELOCITY_TOPIC = "telemetry/barka/velocity";
-static constexpr auto MQTT_POWER_CONSUMPTION_TOPIC = "telemetry/barka/power_consumption";
-static constexpr auto MQTT_BOAT_MODE_TOPIC = "telemetry/barka/boat_mode";
-static constexpr auto MQTT_OBSTACLE_POS_TOPIC = "telemetry/barka/obstacle_pos";
-static constexpr auto MQTT_WAYPOINT_TOPIC = "telemetry/barka/waypoint";
-static constexpr auto MQTT_BOAT_STATE_TOPIC = "telemetry/barka/boat_state"; 
+// mqtt topics (base paths without hash prefix)
+static constexpr auto MQTT_BATTERY_LEFT_TOPIC_BASE = "telemetry/barka/battery_left";
+static constexpr auto MQTT_BATTERY_RIGHT_TOPIC_BASE = "telemetry/barka/battery_right";
+static constexpr auto MQTT_BATTERY_CENTRAL_TOPIC_BASE = "telemetry/barka/battery_central";
+static constexpr auto MQTT_POSITION_TOPIC_BASE = "telemetry/barka/position";
+static constexpr auto MQTT_VELOCITY_TOPIC_BASE = "telemetry/barka/velocity";
+static constexpr auto MQTT_POWER_CONSUMPTION_TOPIC_BASE = "telemetry/barka/power_consumption";
+static constexpr auto MQTT_BOAT_MODE_TOPIC_BASE = "telemetry/barka/boat_mode";
+static constexpr auto MQTT_OBSTACLE_POS_TOPIC_BASE = "telemetry/barka/obstacle_pos";
+static constexpr auto MQTT_WAYPOINT_TOPIC_BASE = "telemetry/barka/waypoint";
+static constexpr auto MQTT_BOAT_STATE_TOPIC_BASE = "telemetry/barka/boat_state"; 
 
 
 class TelemetryHandler: public rclcpp::Node {
@@ -59,6 +59,7 @@ private:
     void CanCallback(const can_msgs::msg::Frame::SharedPtr msg);
     void PublishMQTTMessage(const std::string& topic, const std::string& payload);
     void ControlLoop();
+    std::string GetTopicWithHash(const std::string& base_topic);
 
     barka_bms_central_cell_voltages_t central_voltages;
     barka_bms_central_data_t central_data;
@@ -72,6 +73,7 @@ private:
     float power_consumption_right;
     float power_consumption_central;
 
+    std::string topic_hash_;
     std::vector<std::string> mqtt_topics;
     mqtt::async_client mqtt_client;
     mqtt::connect_options mqtt_conn_opts;
