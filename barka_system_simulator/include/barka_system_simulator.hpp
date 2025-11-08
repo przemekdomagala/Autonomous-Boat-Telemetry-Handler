@@ -9,15 +9,15 @@
 #include "geometry_msgs/msg/vector3_stamped.hpp"
 
 
-//TODO: Ros2 topics
-// won't publish on /from_can_bus
+
+// ROS2 topics, maybe will add publishing on /from_can_bus later
 // static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
 static constexpr auto ROS2_VESSEL_STATE_TOPIC = "/state";
 static constexpr auto ROS2_OBSTACLES_TOPIC = "/obstacle";
 static constexpr auto ROS2_POSITION_TOPIC = "/position";
 static constexpr auto ROS2_VELOCITY_TOPIC = "/velocity";
 static constexpr auto ROS2_WAYPOINT_TOPIC = "/waypoint";
-// won't publish on camera
+// camera will be published from rosbags for testing purposes
 // static constexpr auto ROS2_CAMERA_TOPIC = "/camera";
 static constexpr auto ROS2_HEADING_TOPIC = "/filter/euler";
 
@@ -49,7 +49,6 @@ private:
     rclcpp::Publisher<sensor_msgs::msg::NavSatFix>::SharedPtr waypoint_pub;
     rclcpp::Publisher<geometry_msgs::msg::Vector3Stamped>::SharedPtr heading_pub;
     
-    // Timer for periodic publishing
     rclcpp::TimerBase::SharedPtr timer_;
     
     // Random number generation
