@@ -22,8 +22,7 @@ static constexpr auto ROS2_WAYPOINT_TOPIC = "/waypoint";
 static constexpr auto ROS2_CAMERA_TOPIC = "/camera";
 static constexpr auto ROS2_HEADING_TOPIC = "/filter/euler";
 
-// mqtt configuration
-static constexpr auto MQTT_SERVER_ADDRESS = "tcp://broker.hivemq.com";
+// mqtt 
 static constexpr auto MQTT_CLIENT_ID = "barka_telemetry_node";
 
 // mqtt topics (base paths without hash prefix)

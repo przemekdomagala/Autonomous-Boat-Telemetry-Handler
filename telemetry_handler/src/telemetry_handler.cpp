@@ -21,7 +21,7 @@ TelemetryHandler::TelemetryHandler()
       power_consumption_left{0.0f},
       power_consumption_right{0.0f},
       power_consumption_central{0.0f},
-      mqtt_client(MQTT_SERVER_ADDRESS) 
+      mqtt_client(std::getenv("MQTT_HOST"))
 {
     // Get TOPIC_HASH from environment variable
     const char* topic_hash_env = std::getenv("TOPIC_HASH");
@@ -48,13 +48,19 @@ TelemetryHandler::TelemetryHandler()
 
     mqtt_conn_opts.set_keep_alive_interval(20);
     mqtt_conn_opts.set_clean_session(true);
+    mqtt_conn_opts.set_user_name(std::getenv("MQTT_USERNAME"));
+    mqtt_conn_opts.set_password(std::getenv("MQTT_PASSWORD"));
+
+    mqtt::ssl_options sslopts;
+    sslopts.set_enable_server_cert_auth(true);
+    mqtt_conn_opts.set_ssl(sslopts);
 
     try {
-        RCLCPP_INFO(this->get_logger(), "Connecting to the MQTT server at %s...", MQTT_SERVER_ADDRESS);
+        RCLCPP_INFO(this->get_logger(), "Connecting to %s...", std::getenv("MQTT_HOST"));
         mqtt_client.connect(mqtt_conn_opts)->wait();
-        RCLCPP_INFO(this->get_logger(), "Connected to the MQTT server at %s", MQTT_SERVER_ADDRESS);
+        RCLCPP_INFO(this->get_logger(), "Connected!");
     } catch (const mqtt::exception& exc) {
-        RCLCPP_ERROR(this->get_logger(), "Unable to connect to MQTT server: %s", exc.what());
+        RCLCPP_ERROR(this->get_logger(), "Unable to connect: %s", exc.what());
     }
 
     central_voltages.c1 = 0;

@@ -13,7 +13,7 @@ inline std::string buildVelocityMqttMessage(const geometry_msgs::msg::Vector3Sta
     );
     std::string message = "{";
     message += "\"timestamp\":" + std::to_string(velocityData.header.stamp.sec) + ",";
-    message += "\"velocity\":" + std::to_string(velocity) + ",";
+    message += "\"velocity\":" + std::to_string(velocity);
     message += "}";
     return message;
 }

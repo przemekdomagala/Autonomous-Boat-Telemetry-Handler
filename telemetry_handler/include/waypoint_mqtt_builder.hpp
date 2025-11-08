@@ -8,7 +8,7 @@ inline std::string buildWaypointMqttMessage(const sensor_msgs::msg::NavSatFix& g
     std::string message = "{";
     message += "\"timestamp\":" + std::to_string(gpsData.header.stamp.sec) + ",";
     message += "\"latitude\":" + std::to_string(gpsData.latitude) + ",";
-    message += "\"longitude\":" + std::to_string(gpsData.longitude) + ",";
+    message += "\"longitude\":" + std::to_string(gpsData.longitude);
     message += "}";
     return message;
 }

@@ -9,7 +9,7 @@ inline std::string buildPositionMqttMessage(const sensor_msgs::msg::NavSatFix& g
     message += "\"timestamp\":" + std::to_string(gpsData.header.stamp.sec) + ",";
     message += "\"latitude\":" + std::to_string(gpsData.latitude) + ",";
     message += "\"longitude\":" + std::to_string(gpsData.longitude) + ",";
-    message += "\"heading\":" + std::to_string(heading) + ",";
+    message += "\"heading\":" + std::to_string(heading);
     message += "}";
     return message;
 }

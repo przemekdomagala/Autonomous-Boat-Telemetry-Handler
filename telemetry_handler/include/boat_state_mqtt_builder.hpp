@@ -7,9 +7,9 @@
 inline std::string buildBoatStateJson(ros_interfaces::msg::State state){
     std::string json = "{";
     json += "\"timestamp\": " + std::to_string(time(nullptr)) + ",";
-    json += "\"mission\": \"" + state.mission + "\",";
-    json += "\"state\": \"" + state.state + "\",";
-    json += "\"transition\": \"" + state.transition + "\"";
+    json += "\"current_state\": \"" + state.state + "\",";
+    json += "\"last_transition\": \"" + state.transition + "\",";
+    json += "\"descr\": \"" + state.mission + "\"";
     json += "}";
     return json;
 }
