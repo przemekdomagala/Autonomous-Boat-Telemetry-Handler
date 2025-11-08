@@ -1,0 +1,8 @@
+stages:
+  - build
+
+build_project:
+  stage: build
+  image: althack/ros2:humble-full
+  script:
+    - echo "Building the project..."
