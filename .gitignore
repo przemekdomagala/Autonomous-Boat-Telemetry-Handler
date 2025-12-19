@@ -9,3 +9,4 @@ env_setup.sh
 node_modules/
 venv/
 __pycache__/
+.venv/
