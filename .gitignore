@@ -6,11 +6,3 @@ __pycache__/
 .venv
 .env
 env_setup.sh
-node_modules/
-venv/
-__pycache__/
-.venv/
-.vscode
-.venv
-.env
-env_setup.sh
