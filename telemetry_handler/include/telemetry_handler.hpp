@@ -4,23 +4,22 @@
 #include <rclcpp/rclcpp.hpp>
 #include "can_msgs/msg/frame.hpp"
 #include "geometry_msgs/msg/vector3_stamped.hpp"
-#include "geometry_msgs/msg/point.hpp"
+#include "geometry_msgs/msg/quaternion_stamped.hpp"
 #include "sensor_msgs/msg/nav_sat_fix.hpp"
-#include "sensor_msgs/msg/image.hpp"
+#include "sensor_msgs/msg/imu.hpp"
 #include "ros_interfaces/msg/state.hpp"
+#include "ros_interfaces/msg/detection.hpp"
 #include "barka.h"
 #include <mqtt/async_client.h>
 
-// ros2 topics
+// ros2 topics - matching rosbag topics
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
 static constexpr auto ROS2_VESSEL_STATE_TOPIC = "/state";
-static constexpr auto ROS2_OBSTACLES_TOPIC = "/obstacle";
-static constexpr auto ROS2_POSITION_TOPIC = "/position";
-static constexpr auto ROS2_VELOCITY_TOPIC = "/velocity";
-static constexpr auto ROS2_WAYPOINT_TOPIC = "/waypoint";
-static constexpr auto ROS2_CAMERA_TOPIC = "/camera";
-static constexpr auto ROS2_HEADING_TOPIC = "/filter/euler";
-static constexpr auto ROS2_ACCELERATION_TOPIC = "/acceleration";
+static constexpr auto ROS2_OBSTACLES_TOPIC = "/fused_detection";
+static constexpr auto ROS2_POSITION_TOPIC = "/gnss";
+static constexpr auto ROS2_VELOCITY_TOPIC = "/filter/velocity";
+static constexpr auto ROS2_HEADING_TOPIC = "/filter/quaternion";
+static constexpr auto ROS2_ACCELERATION_TOPIC = "/imu/data";
 
 // mqtt 
 static constexpr auto MQTT_CLIENT_ID = "barka_telemetry_node";
@@ -44,13 +43,11 @@ private:
     // Subscribers
     rclcpp::Subscription<can_msgs::msg::Frame>::SharedPtr can_sub;
     rclcpp::Subscription<ros_interfaces::msg::State>::SharedPtr state_sub;
-    rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr obstacle_sub;
+    rclcpp::Subscription<ros_interfaces::msg::Detection>::SharedPtr obstacle_sub;
     rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr position_sub;
     rclcpp::Subscription<geometry_msgs::msg::Vector3Stamped>::SharedPtr velocity_sub;
-    rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr waypoints_sub;
-    rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr camera_sub;
-    rclcpp::Subscription<geometry_msgs::msg::Vector3Stamped>::SharedPtr heading_sub;
-    rclcpp::Subscription<geometry_msgs::msg::Vector3Stamped>::SharedPtr acceleration_sub;
+    rclcpp::Subscription<geometry_msgs::msg::QuaternionStamped>::SharedPtr heading_sub;
+    rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr acceleration_sub;
     
     void InitializeROSSubscribers();
     void CanCallback(const can_msgs::msg::Frame::SharedPtr msg);

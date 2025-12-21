@@ -25,12 +25,13 @@ def generate_launch_description():
     webrtc_script = '/home/przemek/ros2_ws/src/barka-telemetry-handler/webrtc_client/start_ros_server.sh'
     
     return LaunchDescription([
-        # Start barka_system_simulator node
+        # Start barka_system_simulator node in full simulation mode
         Node(
             package='barka_system_simulator',
             executable='barka_system_simulator_node',
             name='barka_system_simulator',
             output='screen',
+            parameters=[{'real_data_mode': False}],
             additional_env=env_vars
         ),
         

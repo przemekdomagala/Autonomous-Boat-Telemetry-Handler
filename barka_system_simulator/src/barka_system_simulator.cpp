@@ -10,7 +10,15 @@ BarkaSystemSimulator::BarkaSystemSimulator()
       current_speed_(2.0),
       current_mode_(BARKA_VESSEL_OP_MODE_VESSEL_OPERATION_MODE_AUTO_CHOICE) {
     
-    RCLCPP_INFO(this->get_logger(), "Barka System Simulator Node has been started.");
+    // Declare and get parameter for real data mode
+    this->declare_parameter("real_data_mode", false);
+    real_data_mode_ = this->get_parameter("real_data_mode").as_bool();
+    
+    if (real_data_mode_) {
+        RCLCPP_INFO(this->get_logger(), "Barka System Simulator - REAL DATA MODE (only /state and /fused_detection)");
+    } else {
+        RCLCPP_INFO(this->get_logger(), "Barka System Simulator - FULL SIMULATION MODE");
+    }
     
     InitializePublishers();
     
@@ -20,13 +28,18 @@ BarkaSystemSimulator::BarkaSystemSimulator()
 }
 
 void BarkaSystemSimulator::InitializePublishers() {
-    can_pub = this->create_publisher<can_msgs::msg::Frame>(ROS2_CAN_BUS_TOPIC, 10);
+    // Always create publishers for topics not in rosbag
     state_pub = this->create_publisher<ros_interfaces::msg::State>(ROS2_VESSEL_STATE_TOPIC, 10);
-    obstacle_pub = this->create_publisher<sensor_msgs::msg::NavSatFix>(ROS2_OBSTACLES_TOPIC, 10);
-    position_pub = this->create_publisher<sensor_msgs::msg::NavSatFix>(ROS2_POSITION_TOPIC, 10);
-    velocity_pub = this->create_publisher<geometry_msgs::msg::Vector3Stamped>(ROS2_VELOCITY_TOPIC, 10);
-    waypoint_pub = this->create_publisher<sensor_msgs::msg::NavSatFix>(ROS2_WAYPOINT_TOPIC, 10);
-    heading_pub = this->create_publisher<geometry_msgs::msg::Vector3Stamped>(ROS2_HEADING_TOPIC, 10);
+    obstacle_pub = this->create_publisher<ros_interfaces::msg::Detection>(ROS2_OBSTACLES_TOPIC, 10);
+    
+    // Only create full simulation publishers if not in real data mode
+    if (!real_data_mode_) {
+        can_pub = this->create_publisher<can_msgs::msg::Frame>(ROS2_CAN_BUS_TOPIC, 10);
+        position_pub = this->create_publisher<sensor_msgs::msg::NavSatFix>(ROS2_POSITION_TOPIC, 10);
+        velocity_pub = this->create_publisher<geometry_msgs::msg::Vector3Stamped>(ROS2_VELOCITY_TOPIC, 10);
+        heading_pub = this->create_publisher<geometry_msgs::msg::QuaternionStamped>(ROS2_HEADING_TOPIC, 10);
+        imu_pub = this->create_publisher<sensor_msgs::msg::Imu>(ROS2_IMU_TOPIC, 10);
+    }
     
     RCLCPP_INFO(this->get_logger(), "Publishers initialized");
 }
@@ -37,31 +50,35 @@ void BarkaSystemSimulator::ControlLoop() {
     
     current_speed_ = std::max(0.0, std::min(10.0, current_speed_ + GetRandomDouble(-0.5, 0.5)));
     
-    double dt = 0.1;
-    double distance_m = current_speed_ * dt;
+    // Update position based on speed and heading
     double heading_rad = current_heading_ * M_PI / 180.0;
-    
+    double distance_m = current_speed_ * 0.1; // 0.1 seconds between updates
     current_lat_ += (distance_m * cos(heading_rad)) / 111000.0;
     current_lon_ += (distance_m * sin(heading_rad)) / (111000.0 * cos(current_lat_ * M_PI / 180.0));
     
-    // Publish CAN messages
-    can_pub->publish(GenerateVesselOpModeMessage());
-    can_pub->publish(GenerateBMSCentralCellVoltagesMessage());
-    can_pub->publish(GenerateBMSCentralDataMessage());
-    can_pub->publish(GenerateBMSSlaveLeftCellVoltagesMessage());
-    can_pub->publish(GenerateBMSSlaveLeftDataMessage());
-    can_pub->publish(GenerateBMSSlaveRightCellVoltagesMessage());
-    can_pub->publish(GenerateBMSSlaveRightDataMessage());
-    can_pub->publish(GenerateMotorSpeedMessage());
-    can_pub->publish(GenerateIMUAccelMessage());
-    
-    // Publish regular ROS2 messages
+    // Always publish topics not in rosbag
     state_pub->publish(GenerateStateMessage());
     obstacle_pub->publish(GenerateObstacleMessage());
-    position_pub->publish(GeneratePositionMessage());
-    velocity_pub->publish(GenerateVelocityMessage());
-    waypoint_pub->publish(GenerateWaypointMessage());
-    heading_pub->publish(GenerateHeadingMessage());
+    
+    // Only publish full simulation data if not in real data mode
+    if (!real_data_mode_) {
+        // Publish CAN messages
+        can_pub->publish(GenerateVesselOpModeMessage());
+        can_pub->publish(GenerateBMSCentralCellVoltagesMessage());
+        can_pub->publish(GenerateBMSCentralDataMessage());
+        can_pub->publish(GenerateBMSSlaveLeftCellVoltagesMessage());
+        can_pub->publish(GenerateBMSSlaveLeftDataMessage());
+        can_pub->publish(GenerateBMSSlaveRightCellVoltagesMessage());
+        can_pub->publish(GenerateBMSSlaveRightDataMessage());
+        can_pub->publish(GenerateMotorSpeedMessage());
+        can_pub->publish(GenerateIMUAccelMessage());
+        
+        // Publish regular ROS2 messages
+        position_pub->publish(GeneratePositionMessage());
+        velocity_pub->publish(GenerateVelocityMessage());
+        heading_pub->publish(GenerateHeadingMessage());
+        imu_pub->publish(GenerateImuMessage());
+    }
     
     RCLCPP_DEBUG(this->get_logger(), "Published simulated data");
 }
@@ -91,22 +108,28 @@ ros_interfaces::msg::State BarkaSystemSimulator::GenerateStateMessage() {
     return msg;
 }
 
-sensor_msgs::msg::NavSatFix BarkaSystemSimulator::GenerateObstacleMessage() {
-    sensor_msgs::msg::NavSatFix msg;
-    msg.header.stamp = this->now();
+ros_interfaces::msg::Detection BarkaSystemSimulator::GenerateObstacleMessage() {
+    ros_interfaces::msg::Detection msg;
     
-    // Generate random obstacle position near the boat
-    double obstacle_distance = GetRandomDouble(20.0, 100.0); 
-    double obstacle_bearing = GetRandomDouble(0.0, 360.0);
-    double bearing_rad = obstacle_bearing * M_PI / 180.0;
-
-    msg.latitude = current_lat_ + (obstacle_distance * cos(bearing_rad)) / 111000.0;
-    msg.longitude = current_lon_ + (obstacle_distance * sin(bearing_rad)) / (111000.0 * cos(current_lat_ * M_PI / 180.0));
-    msg.altitude = 0.0;
-
-    msg.status.status = 0;
-    msg.status.service = 1;
-    msg.position_covariance_type = sensor_msgs::msg::NavSatFix::COVARIANCE_TYPE_UNKNOWN;
+    // Generate random obstacle position relative to boat (in meters)
+    double obstacle_distance = GetRandomDouble(5.0, 50.0); 
+    double obstacle_bearing = GetRandomDouble(-M_PI, M_PI);
+    
+    // Position relative to boat
+    msg.x = obstacle_distance * cos(obstacle_bearing);
+    msg.y = obstacle_distance * sin(obstacle_bearing);
+    msg.distance = obstacle_distance;
+    msg.heading_diff = obstacle_bearing;
+    
+    msg.detection_class = ros_interfaces::msg::Detection::DETECTION_CLASS_OBSTACLE;
+    msg.detection_type = ros_interfaces::msg::Detection::DETECTION_TYPE_OBSTACLE;
+    
+    // Bounding box (simulated)
+    msg.bbox_x0 = GetRandomDouble(0.0, 100.0);
+    msg.bbox_x1 = msg.bbox_x0 + GetRandomDouble(20.0, 50.0);
+    msg.bbox_y0 = GetRandomDouble(0.0, 100.0);
+    msg.bbox_y1 = msg.bbox_y0 + GetRandomDouble(20.0, 50.0);
+    msg.area = (msg.bbox_x1 - msg.bbox_x0) * (msg.bbox_y1 - msg.bbox_y0);
 
     return msg;
 }
@@ -146,35 +169,28 @@ geometry_msgs::msg::Vector3Stamped BarkaSystemSimulator::GenerateVelocityMessage
     return msg;
 }
 
-sensor_msgs::msg::NavSatFix BarkaSystemSimulator::GenerateWaypointMessage() {
-    sensor_msgs::msg::NavSatFix msg;
-    msg.header.stamp = this->now();
-    msg.header.frame_id = "map";
-    
-    double waypoint_distance = GetRandomDouble(50.0, 200.0); 
-    double waypoint_bearing = current_heading_ + GetRandomDouble(-30.0, 30.0);
-    double bearing_rad = waypoint_bearing * M_PI / 180.0;
-    
-    msg.latitude = current_lat_ + (waypoint_distance * cos(bearing_rad)) / 111000.0;
-    msg.longitude = current_lon_ + (waypoint_distance * sin(bearing_rad)) / (111000.0 * cos(current_lat_ * M_PI / 180.0));
-    msg.altitude = 0.0;
-    
-    msg.status.status = 0;
-    msg.status.service = 1;
-    msg.position_covariance_type = sensor_msgs::msg::NavSatFix::COVARIANCE_TYPE_UNKNOWN;
-    
-    return msg;
-}
-
-geometry_msgs::msg::Vector3Stamped BarkaSystemSimulator::GenerateHeadingMessage() {
-    geometry_msgs::msg::Vector3Stamped msg;
+geometry_msgs::msg::QuaternionStamped BarkaSystemSimulator::GenerateHeadingMessage() {
+    geometry_msgs::msg::QuaternionStamped msg;
     msg.header.stamp = this->now();
     msg.header.frame_id = "base_link";
     
-    // Euler angles in degrees
-    msg.vector.x = GetRandomDouble(-5.0, 5.0);   // Roll
-    msg.vector.y = GetRandomDouble(-5.0, 5.0);   // Pitch
-    msg.vector.z = current_heading_;              // Yaw (heading)
+    // Convert heading (yaw) to quaternion
+    double roll = GetRandomDouble(-5.0, 5.0) * M_PI / 180.0;
+    double pitch = GetRandomDouble(-5.0, 5.0) * M_PI / 180.0;
+    double yaw = current_heading_ * M_PI / 180.0;
+    
+    // Simplified quaternion from euler angles
+    double cy = cos(yaw * 0.5);
+    double sy = sin(yaw * 0.5);
+    double cp = cos(pitch * 0.5);
+    double sp = sin(pitch * 0.5);
+    double cr = cos(roll * 0.5);
+    double sr = sin(roll * 0.5);
+    
+    msg.quaternion.w = cr * cp * cy + sr * sp * sy;
+    msg.quaternion.x = sr * cp * cy - cr * sp * sy;
+    msg.quaternion.y = cr * sp * cy + sr * cp * sy;
+    msg.quaternion.z = cr * cp * sy - sr * sp * cy;
     
     return msg;
 }
@@ -355,6 +371,57 @@ can_msgs::msg::Frame BarkaSystemSimulator::GenerateIMUAccelMessage() {
     imu_accel.accel_z = static_cast<int16_t>(GetRandomDouble(900, 1100));  // ~10 m/s^2 (gravity + waves)
     
     barka_imu_accel_pack(msg.data.data(), &imu_accel, BARKA_IMU_ACCEL_LENGTH);
+    
+    return msg;
+}
+
+sensor_msgs::msg::Imu BarkaSystemSimulator::GenerateImuMessage() {
+    sensor_msgs::msg::Imu msg;
+    msg.header.stamp = this->now();
+    msg.header.frame_id = "imu_link";
+    
+    // Orientation (quaternion from current heading)
+    double roll = GetRandomDouble(-5.0, 5.0) * M_PI / 180.0;
+    double pitch = GetRandomDouble(-5.0, 5.0) * M_PI / 180.0;
+    double yaw = current_heading_ * M_PI / 180.0;
+    
+    double cy = cos(yaw * 0.5);
+    double sy = sin(yaw * 0.5);
+    double cp = cos(pitch * 0.5);
+    double sp = sin(pitch * 0.5);
+    double cr = cos(roll * 0.5);
+    double sr = sin(roll * 0.5);
+    
+    msg.orientation.w = cr * cp * cy + sr * sp * sy;
+    msg.orientation.x = sr * cp * cy - cr * sp * sy;
+    msg.orientation.y = cr * sp * cy + sr * cp * sy;
+    msg.orientation.z = cr * cp * sy - sr * sp * cy;
+    
+    // Angular velocity (rad/s)
+    msg.angular_velocity.x = GetRandomDouble(-0.1, 0.1);
+    msg.angular_velocity.y = GetRandomDouble(-0.1, 0.1);
+    msg.angular_velocity.z = GetRandomDouble(-0.05, 0.05);
+    
+    // Linear acceleration (m/s^2) including gravity
+    msg.linear_acceleration.x = GetRandomDouble(-1.0, 3.0);
+    msg.linear_acceleration.y = GetRandomDouble(-1.0, 1.0);
+    msg.linear_acceleration.z = 9.81 + GetRandomDouble(-0.5, 0.5);  // Gravity + waves
+    
+    // Set covariances
+    for (int i = 0; i < 9; i++) {
+        msg.orientation_covariance[i] = 0.0;
+        msg.angular_velocity_covariance[i] = 0.0;
+        msg.linear_acceleration_covariance[i] = 0.0;
+    }
+    msg.orientation_covariance[0] = 0.01;
+    msg.orientation_covariance[4] = 0.01;
+    msg.orientation_covariance[8] = 0.01;
+    msg.angular_velocity_covariance[0] = 0.001;
+    msg.angular_velocity_covariance[4] = 0.001;
+    msg.angular_velocity_covariance[8] = 0.001;
+    msg.linear_acceleration_covariance[0] = 0.1;
+    msg.linear_acceleration_covariance[4] = 0.1;
+    msg.linear_acceleration_covariance[8] = 0.1;
     
     return msg;
 }

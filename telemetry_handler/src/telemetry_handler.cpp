@@ -6,7 +6,8 @@
 #include "acceleration_mqtt_builder.hpp"
 #include "thrusters_mqtt_builder.hpp"
 #include <cstdlib>
-#include <cstring> 
+#include <cstring>
+#include <cmath> 
 
 TelemetryHandler::TelemetryHandler()
     : Node("telemetry_handler"),
@@ -112,10 +113,22 @@ void TelemetryHandler::InitializeROSSubscribers(){
             PublishMQTTMessage(GetTopicWithHash(MQTT_MISSION_TOPIC_BASE), json);
         });
 
-    obstacle_sub = this->create_subscription<sensor_msgs::msg::NavSatFix>(
-        ROS2_OBSTACLES_TOPIC, 10, [this](const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
-            RCLCPP_INFO(this->get_logger(), "Obstacle - Lat: '%f', Lon: '%f'", msg->latitude, msg->longitude);
-            auto json = buildObstacleMqttMessage(*msg, current_latitude, current_longitude);
+    obstacle_sub = this->create_subscription<ros_interfaces::msg::Detection>(
+        ROS2_OBSTACLES_TOPIC, 10, [this](const ros_interfaces::msg::Detection::SharedPtr msg) {
+            // Calculate global position from relative position
+            double obstacle_lat = current_latitude + (msg->y * cos(heading * M_PI / 180.0) - msg->x * sin(heading * M_PI / 180.0)) / 111000.0;
+            double obstacle_lon = current_longitude + (msg->y * sin(heading * M_PI / 180.0) + msg->x * cos(heading * M_PI / 180.0)) / (111000.0 * cos(current_latitude * M_PI / 180.0));
+            
+            RCLCPP_INFO(this->get_logger(), "Obstacle - Global Lat: '%f', Lon: '%f', Distance: '%f'm", obstacle_lat, obstacle_lon, msg->distance);
+            
+            // Build obstacle JSON with global coordinates
+            std::string json = "{";
+            json += "\"timestamp\":\"" + getCurrentISOTimestampObstacle() + "\",";
+            json += "\"latitude\":" + std::to_string(obstacle_lat) + ",";
+            json += "\"longitude\":" + std::to_string(obstacle_lon) + ",";
+            json += "\"distance\":" + std::to_string(msg->distance);
+            json += "}";
+            
             PublishMQTTMessage(GetTopicWithHash(MQTT_OBSTACLE_TOPIC_BASE), json);
         });
 
@@ -138,19 +151,35 @@ void TelemetryHandler::InitializeROSSubscribers(){
             RCLCPP_INFO(this->get_logger(), "Velocity: '%f' m/s", velocity);
         });
 
-    acceleration_sub = this->create_subscription<geometry_msgs::msg::Vector3Stamped>(
-        ROS2_ACCELERATION_TOPIC, 10, [this](const geometry_msgs::msg::Vector3Stamped::SharedPtr msg) {
-            RCLCPP_INFO(this->get_logger(), "Acceleration received");
-            auto json = buildAccelerationMqttMessage(*msg);
+    acceleration_sub = this->create_subscription<sensor_msgs::msg::Imu>(
+        ROS2_ACCELERATION_TOPIC, 10, [this](const sensor_msgs::msg::Imu::SharedPtr msg) {
+            // Calculate horizontal acceleration magnitude (excluding Z-axis/gravity)
+            double accel_magnitude = std::sqrt(
+                msg->linear_acceleration.x * msg->linear_acceleration.x +
+                msg->linear_acceleration.y * msg->linear_acceleration.y
+            );
+            RCLCPP_INFO(this->get_logger(), "Acceleration: '%f' m/s²", accel_magnitude);
+            auto json = buildAccelerationMqttMessageFromImu(accel_magnitude);
             PublishMQTTMessage(GetTopicWithHash(MQTT_ACCELERATION_TOPIC_BASE), json);
         });
 
-    heading_sub = this->create_subscription<geometry_msgs::msg::Vector3Stamped>(
-        ROS2_HEADING_TOPIC, 10, [this](const geometry_msgs::msg::Vector3Stamped::SharedPtr msg) {
-            // Convert heading to 0-360 range
-            heading = -1.0 * msg->vector.z;
+    heading_sub = this->create_subscription<geometry_msgs::msg::QuaternionStamped>(
+        ROS2_HEADING_TOPIC, 10, [this](const geometry_msgs::msg::QuaternionStamped::SharedPtr msg) {
+            // Convert quaternion to yaw (heading)
+            double qw = msg->quaternion.w;
+            double qx = msg->quaternion.x;
+            double qy = msg->quaternion.y;
+            double qz = msg->quaternion.z;
+            
+            // Calculate yaw from quaternion
+            double siny_cosp = 2.0 * (qw * qz + qx * qy);
+            double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
+            heading = std::atan2(siny_cosp, cosy_cosp) * 180.0 / M_PI;
+            
+            // Convert to 0-360 range
             while (heading < 0) heading += 360.0;
             while (heading >= 360.0) heading -= 360.0;
+            
             RCLCPP_INFO(this->get_logger(), "Heading: '%f'", heading);
         });
 }

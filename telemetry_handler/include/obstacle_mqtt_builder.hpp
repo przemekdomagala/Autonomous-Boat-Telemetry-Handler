@@ -6,9 +6,19 @@
 #include <iomanip>
 #include <sstream>
 #include <cmath>
+#include <chrono>
 
 inline std::string getISOTimestampObstacle(int64_t sec, uint32_t nanosec = 0) {
     auto t = static_cast<std::time_t>(sec);
+    std::tm tm = *std::gmtime(&t);
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << "Z";
+    return oss.str();
+}
+
+inline std::string getCurrentISOTimestampObstacle() {
+    auto now = std::chrono::system_clock::now();
+    auto t = std::chrono::system_clock::to_time_t(now);
     std::tm tm = *std::gmtime(&t);
     std::ostringstream oss;
     oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << "Z";
