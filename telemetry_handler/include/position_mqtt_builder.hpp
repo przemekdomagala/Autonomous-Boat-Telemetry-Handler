@@ -14,12 +14,11 @@ inline std::string getISOTimestamp(int64_t sec, uint32_t nanosec = 0) {
     return oss.str();
 }
 
-inline std::string buildPositionMqttMessage(const sensor_msgs::msg::NavSatFix& gpsData, float heading, float velocity){
+inline std::string buildPositionMqttMessage(const sensor_msgs::msg::NavSatFix& gpsData, float heading){
     std::string message = "{";
     message += "\"timestamp\":\"" + getISOTimestamp(gpsData.header.stamp.sec, gpsData.header.stamp.nanosec) + "\",";
     message += "\"latitude\":" + std::to_string(gpsData.latitude) + ",";
     message += "\"longitude\":" + std::to_string(gpsData.longitude) + ",";
-    message += "\"velocity\":" + std::to_string(velocity) + ",";
     message += "\"heading\":" + std::to_string(heading);
     message += "}";
     return message;

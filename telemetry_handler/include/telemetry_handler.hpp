@@ -12,7 +12,6 @@
 #include "barka.h"
 #include <mqtt/async_client.h>
 
-// ros2 topics - matching rosbag topics
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
 static constexpr auto ROS2_VESSEL_STATE_TOPIC = "/state";
 static constexpr auto ROS2_OBSTACLES_TOPIC = "/fused_detection";
@@ -21,10 +20,8 @@ static constexpr auto ROS2_VELOCITY_TOPIC = "/filter/velocity";
 static constexpr auto ROS2_HEADING_TOPIC = "/filter/quaternion";
 static constexpr auto ROS2_ACCELERATION_TOPIC = "/imu/data";
 
-// mqtt 
 static constexpr auto MQTT_CLIENT_ID = "barka_telemetry_node";
 
-// mqtt topics (base paths without hash prefix) - matching backend handlers
 static constexpr auto MQTT_BATTERY_TOPIC_BASE = "/boat/battery";
 static constexpr auto MQTT_POSITION_TOPIC_BASE = "/boat/position";
 static constexpr auto MQTT_MODE_TOPIC_BASE = "/boat/mode";
@@ -32,6 +29,7 @@ static constexpr auto MQTT_OBSTACLE_TOPIC_BASE = "/boat/obstacle";
 static constexpr auto MQTT_MISSION_TOPIC_BASE = "/boat/mission";
 static constexpr auto MQTT_THRUSTERS_INPUT_TOPIC_BASE = "/boat/thrusters_input";
 static constexpr auto MQTT_ACCELERATION_TOPIC_BASE = "/boat/acceleration"; 
+static constexpr auto MQTT_VELOCITY_TOPIC_BASE = "/boat/velocity";
 
 
 class TelemetryHandler: public rclcpp::Node {
@@ -40,7 +38,6 @@ public:
     TelemetryHandler();
 
 private:
-    // Subscribers
     rclcpp::Subscription<can_msgs::msg::Frame>::SharedPtr can_sub;
     rclcpp::Subscription<ros_interfaces::msg::State>::SharedPtr state_sub;
     rclcpp::Subscription<ros_interfaces::msg::Detection>::SharedPtr obstacle_sub;

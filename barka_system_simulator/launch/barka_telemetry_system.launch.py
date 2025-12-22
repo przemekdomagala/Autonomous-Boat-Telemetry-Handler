@@ -5,7 +5,6 @@ from launch.substitutions import FindExecutable
 import os
 
 def generate_launch_description():
-    # Load environment variables from env_setup.sh
     env_setup_path = '/home/przemek/ros2_ws/src/barka-telemetry-handler/env_setup.sh'
     
     # Read and parse env_setup.sh
@@ -14,18 +13,15 @@ def generate_launch_description():
         for line in f:
             line = line.strip()
             if line.startswith('export '):
-                line = line[7:]  # Remove 'export '
+                line = line[7:] 
                 if '=' in line:
                     key, value = line.split('=', 1)
-                    # Remove quotes
                     value = value.strip('"').strip("'")
                     env_vars[key] = value
     
-    # Get the path to webrtc_client startup script
     webrtc_script = '/home/przemek/ros2_ws/src/barka-telemetry-handler/webrtc_client/start_ros_server.sh'
     
     return LaunchDescription([
-        # Start barka_system_simulator node in full simulation mode
         Node(
             package='barka_system_simulator',
             executable='barka_system_simulator_node',
@@ -35,7 +31,6 @@ def generate_launch_description():
             additional_env=env_vars
         ),
         
-        # Start telemetry_handler node
         Node(
             package='telemetry_handler',
             executable='telemetry_handler_node',
@@ -44,7 +39,6 @@ def generate_launch_description():
             additional_env=env_vars
         ),
         
-        # Start ros-server.js (WebRTC client)
         ExecuteProcess(
             cmd=[webrtc_script],
             output='screen',

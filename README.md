@@ -1,1 +1,1 @@
-# telemetry_boat_simulating
+# Telemetry handler module

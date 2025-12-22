@@ -33,7 +33,6 @@ TelemetryHandler::TelemetryHandler()
           return host_str;
       }(), MQTT_CLIENT_ID)
 {
-    // Get TOPIC_HASH from environment variable
     const char* topic_hash_env = std::getenv("TOPIC_HASH");
     if (topic_hash_env != nullptr && strlen(topic_hash_env) > 0) {
         topic_hash_ = std::string(topic_hash_env);
@@ -86,7 +85,6 @@ TelemetryHandler::TelemetryHandler()
     right_voltages.c1 = 0;
     right_data.soc = 0;
     
-    // Initialize ROS subscribers
     InitializeROSSubscribers();
     RCLCPP_INFO(this->get_logger(), "ROS subscribers initialized");
 }
@@ -105,7 +103,6 @@ void TelemetryHandler::InitializeROSSubscribers(){
     state_sub = this->create_subscription<ros_interfaces::msg::State>(
         ROS2_VESSEL_STATE_TOPIC, 10, [this](const ros_interfaces::msg::State::SharedPtr msg) {
             RCLCPP_INFO(this->get_logger(), "Current mission: %s", msg->mission.c_str());
-            // Build mission JSON using the mission field
             std::string json = "{";
             json += "\"timestamp\":\"" + getCurrentISOTimestampMode() + "\",";
             json += "\"description\":\"" + msg->mission + "\"";
@@ -115,13 +112,11 @@ void TelemetryHandler::InitializeROSSubscribers(){
 
     obstacle_sub = this->create_subscription<ros_interfaces::msg::Detection>(
         ROS2_OBSTACLES_TOPIC, 10, [this](const ros_interfaces::msg::Detection::SharedPtr msg) {
-            // Calculate global position from relative position
             double obstacle_lat = current_latitude + (msg->y * cos(heading * M_PI / 180.0) - msg->x * sin(heading * M_PI / 180.0)) / 111000.0;
             double obstacle_lon = current_longitude + (msg->y * sin(heading * M_PI / 180.0) + msg->x * cos(heading * M_PI / 180.0)) / (111000.0 * cos(current_latitude * M_PI / 180.0));
             
             RCLCPP_INFO(this->get_logger(), "Obstacle - Global Lat: '%f', Lon: '%f', Distance: '%f'm", obstacle_lat, obstacle_lon, msg->distance);
             
-            // Build obstacle JSON with global coordinates
             std::string json = "{";
             json += "\"timestamp\":\"" + getCurrentISOTimestampObstacle() + "\",";
             json += "\"latitude\":" + std::to_string(obstacle_lat) + ",";
@@ -137,7 +132,7 @@ void TelemetryHandler::InitializeROSSubscribers(){
             current_latitude = msg->latitude;
             current_longitude = msg->longitude;
             RCLCPP_INFO(this->get_logger(), "Position - Lat: '%f', Lon: '%f'", msg->latitude, msg->longitude);
-            auto json = buildPositionMqttMessage(*msg, heading, velocity);
+            auto json = buildPositionMqttMessage(*msg, heading);
             PublishMQTTMessage(GetTopicWithHash(MQTT_POSITION_TOPIC_BASE), json);
         });
 
@@ -149,11 +144,16 @@ void TelemetryHandler::InitializeROSSubscribers(){
                 msg->vector.z * msg->vector.z
             );
             RCLCPP_INFO(this->get_logger(), "Velocity: '%f' m/s", velocity);
+
+            std::string json = "{";
+            json += "\"timestamp\":\"" + getCurrentISOTimestamp() + "\",";
+            json += "\"velocity\":" + std::to_string(velocity);
+            json += "}";
+            PublishMQTTMessage(GetTopicWithHash(MQTT_VELOCITY_TOPIC_BASE), json);
         });
 
     acceleration_sub = this->create_subscription<sensor_msgs::msg::Imu>(
         ROS2_ACCELERATION_TOPIC, 10, [this](const sensor_msgs::msg::Imu::SharedPtr msg) {
-            // Calculate horizontal acceleration magnitude (excluding Z-axis/gravity)
             double accel_magnitude = std::sqrt(
                 msg->linear_acceleration.x * msg->linear_acceleration.x +
                 msg->linear_acceleration.y * msg->linear_acceleration.y
@@ -165,18 +165,15 @@ void TelemetryHandler::InitializeROSSubscribers(){
 
     heading_sub = this->create_subscription<geometry_msgs::msg::QuaternionStamped>(
         ROS2_HEADING_TOPIC, 10, [this](const geometry_msgs::msg::QuaternionStamped::SharedPtr msg) {
-            // Convert quaternion to yaw (heading)
             double qw = msg->quaternion.w;
             double qx = msg->quaternion.x;
             double qy = msg->quaternion.y;
             double qz = msg->quaternion.z;
             
-            // Calculate yaw from quaternion
             double siny_cosp = 2.0 * (qw * qz + qx * qy);
             double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
             heading = std::atan2(siny_cosp, cosy_cosp) * 180.0 / M_PI;
             
-            // Convert to 0-360 range
             while (heading < 0) heading += 360.0;
             while (heading >= 360.0) heading -= 360.0;
             
@@ -272,7 +269,6 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
         case BARKA_MOTOR_SPEED_SP_HL_FRAME_ID: {
             barka_motor_speed_sp_hl_t motor_speed;
             barka_motor_speed_sp_hl_unpack(&motor_speed, msg->data.data(), BARKA_MOTOR_SPEED_SP_HL_LENGTH);
-            // Convert from permile (-1000 to 1000) to percentage (-100 to 100)
             float left_thruster = motor_speed.speed_left / 10.0f;
             float right_thruster = motor_speed.speed_right / 10.0f;
             std::string json = buildThrustersInputJson(left_thruster, right_thruster);
@@ -283,7 +279,6 @@ void TelemetryHandler::CanCallback(const can_msgs::msg::Frame::SharedPtr msg) {
         case BARKA_IMU_ACCEL_FRAME_ID: {
             barka_imu_accel_t imu_accel;
             barka_imu_accel_unpack(&imu_accel, msg->data.data(), BARKA_IMU_ACCEL_LENGTH);
-            // Calculate acceleration magnitude from components (convert from 0.01 m/s^2 to m/s^2)
             float accel_x = imu_accel.accel_x * 0.01f;
             float accel_y = imu_accel.accel_y * 0.01f;
             float accel_z = imu_accel.accel_z * 0.01f;

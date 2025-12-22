@@ -13,7 +13,6 @@
 #include "barka.h"
 
 
-// ROS2 topics - matching rosbag topics
 static constexpr auto ROS2_CAN_BUS_TOPIC = "/from_can_bus";
 static constexpr auto ROS2_VESSEL_STATE_TOPIC = "/state";
 static constexpr auto ROS2_OBSTACLES_TOPIC = "/fused_detection";
@@ -30,11 +29,9 @@ private:
     void InitializePublishers();
     void ControlLoop();
     
-    // Helper functions for generating random data
     double GetRandomDouble(double min, double max);
     int GetRandomInt(int min, int max);
     
-    // Message generation functions
     ros_interfaces::msg::State GenerateStateMessage();
     ros_interfaces::msg::Detection GenerateObstacleMessage();
     sensor_msgs::msg::NavSatFix GeneratePositionMessage();
@@ -42,7 +39,6 @@ private:
     geometry_msgs::msg::QuaternionStamped GenerateHeadingMessage();
     sensor_msgs::msg::Imu GenerateImuMessage();
     
-    // CAN message generation functions
     can_msgs::msg::Frame GenerateVesselOpModeMessage();
     can_msgs::msg::Frame GenerateBMSCentralCellVoltagesMessage();
     can_msgs::msg::Frame GenerateBMSCentralDataMessage();
@@ -53,7 +49,6 @@ private:
     can_msgs::msg::Frame GenerateMotorSpeedMessage();
     can_msgs::msg::Frame GenerateIMUAccelMessage();
 
-    //publishers
     rclcpp::Publisher<can_msgs::msg::Frame>::SharedPtr can_pub;
     rclcpp::Publisher<ros_interfaces::msg::State>::SharedPtr state_pub;
     rclcpp::Publisher<ros_interfaces::msg::Detection>::SharedPtr obstacle_pub;
@@ -64,20 +59,16 @@ private:
     
     rclcpp::TimerBase::SharedPtr timer_;
     
-    // Random number generation
     std::random_device rd_;
     std::mt19937 gen_;
     
-    // Simulated boat state
     double current_lat_;
     double current_lon_;
     double current_heading_;
     double current_speed_;
     
-    // Battery state for CAN messages
     uint8_t current_mode_;
     
-    // Parameter for real data mode
     bool real_data_mode_;
 };  
 

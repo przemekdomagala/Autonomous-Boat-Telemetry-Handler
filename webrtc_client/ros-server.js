@@ -3,7 +3,6 @@ const rclnodejs = require('rclnodejs');
 const { createCanvas, ImageData } = require('canvas');
 const wrtc = require('wrtc');
 
-//ROS 2 WebRTC Client that connects to a ZED camera image topic and streams images via WebRTC.
 class ROS2WebRTCClient {
     constructor() {
         this.rosNode = null;
@@ -24,7 +23,6 @@ class ROS2WebRTCClient {
         this.initializeROS2();
     }
     
-    // Initialize ROS 2 connection
     async initializeROS2() {
         try {
             console.log('Initializing ROS 2 connection...');
@@ -59,7 +57,6 @@ class ROS2WebRTCClient {
         }
     }
     
-    // Handle incoming ROS image messages
     handleROSImage(imageMsg) {
         try {
             this.lastImageTime = Date.now();
@@ -89,7 +86,6 @@ class ROS2WebRTCClient {
         }
     }
     
-    // Convert BGRA8 data to Canvas ImageData and draw
     drawBGRA8ToCanvas(ctx, data, width, height) {
         const imageData = ctx.createImageData(width, height);
         for (let i = 0; i < data.length; i += 4) {
@@ -102,7 +98,6 @@ class ROS2WebRTCClient {
         ctx.putImageData(imageData, 0, 0);
     }
     
-    // Start WebRTC streaming
     startWebRTCStream() {
         if (this.isStreamingActive) return;
         
@@ -152,14 +147,12 @@ class ROS2WebRTCClient {
         });
     }
     
-    // Send message via signaling WebSocket
     sendMessage(event, data) {
         if (this.signalingSocket && this.signalingSocket.readyState === WebSocket.OPEN) {
             this.signalingSocket.send(JSON.stringify({ event, data }));
         }
     }
     
-    // Handle signaling messages from WebSocket
     async handleSignalingMessage(message) {
         const { event, data } = message;
         
@@ -202,7 +195,6 @@ class ROS2WebRTCClient {
         }
     }
     
-    // Setup WebRTC connection and data channel
     async setupWebRTCConnection() {
         try {
             this.peerConnection = new wrtc.RTCPeerConnection({
@@ -265,7 +257,6 @@ class ROS2WebRTCClient {
         }
     }
     
-    // Monitor for image timeouts to stop stream if no images received
     startImageTimeoutMonitor() {
         const IMAGE_TIMEOUT = 30000; 
         
@@ -284,7 +275,6 @@ class ROS2WebRTCClient {
         }, 5000); 
     }
     
-    // Continuously send images over data channel
     startImageStreaming() {
         this.imageStreamInterval = setInterval(() => {
             if (this.currentImageData && this.dataChannel && 
@@ -305,7 +295,6 @@ class ROS2WebRTCClient {
         console.log('Started continuous image streaming via WebRTC data channel');
     }
     
-    // Stop WebRTC streaming and clean up resources
     stopWebRTCStream() {
         if (!this.isStreamingActive && !this.peerConnection && !this.signalingSocket) {
             return; 

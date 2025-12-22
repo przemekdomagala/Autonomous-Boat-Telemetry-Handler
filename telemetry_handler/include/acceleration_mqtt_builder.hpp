@@ -26,7 +26,6 @@ inline std::string getCurrentISOTimestampAccel() {
 }
 
 inline std::string buildAccelerationMqttMessage(const geometry_msgs::msg::Vector3Stamped& accelData){
-    // Calculate horizontal acceleration magnitude (excluding Z-axis/gravity)
     float acceleration = std::sqrt(
         accelData.vector.x * accelData.vector.x +
         accelData.vector.y * accelData.vector.y

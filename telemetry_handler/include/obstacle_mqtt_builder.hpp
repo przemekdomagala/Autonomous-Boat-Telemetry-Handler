@@ -25,7 +25,6 @@ inline std::string getCurrentISOTimestampObstacle() {
     return oss.str();
 }
 
-// Haversine formula to calculate distance between two GPS coordinates
 inline float calculateDistance(double lat1, double lon1, double lat2, double lon2) {
     const double R = 6371000.0; // Earth's radius in meters
     double lat1_rad = lat1 * M_PI / 180.0;
