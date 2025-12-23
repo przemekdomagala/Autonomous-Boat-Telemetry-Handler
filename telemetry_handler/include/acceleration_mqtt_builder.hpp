@@ -8,13 +8,7 @@
 #include <cmath>
 #include <chrono>
 
-inline std::string getISOTimestampAccel(int64_t sec, uint32_t nanosec = 0) {
-    auto t = static_cast<std::time_t>(sec);
-    std::tm tm = *std::gmtime(&t);
-    std::ostringstream oss;
-    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << "Z";
-    return oss.str();
-}
+
 
 inline std::string getCurrentISOTimestampAccel() {
     auto now = std::chrono::system_clock::now();
@@ -30,9 +24,8 @@ inline std::string buildAccelerationMqttMessage(const geometry_msgs::msg::Vector
         accelData.vector.x * accelData.vector.x +
         accelData.vector.y * accelData.vector.y
     );
-    
     std::string message = "{";
-    message += "\"timestamp\":\"" + getISOTimestampAccel(accelData.header.stamp.sec, accelData.header.stamp.nanosec) + "\",";
+    message += "\"timestamp\":\"" + getCurrentISOTimestampAccel() + "\",";
     message += "\"acceleration\":" + std::to_string(acceleration);
     message += "}";
     return message;

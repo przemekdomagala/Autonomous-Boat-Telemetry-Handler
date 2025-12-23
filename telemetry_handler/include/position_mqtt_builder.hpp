@@ -6,9 +6,10 @@
 #include <iomanip>
 #include <sstream>
 
-inline std::string getISOTimestamp(int64_t sec, uint32_t nanosec = 0) {
-    auto t = static_cast<std::time_t>(sec);
-    std::tm tm = *std::gmtime(&t);
+
+inline std::string getCurrentISOTimestampPosition() {
+    auto now = std::time(nullptr);
+    std::tm tm = *std::gmtime(&now);
     std::ostringstream oss;
     oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << "Z";
     return oss.str();
@@ -16,7 +17,7 @@ inline std::string getISOTimestamp(int64_t sec, uint32_t nanosec = 0) {
 
 inline std::string buildPositionMqttMessage(const sensor_msgs::msg::NavSatFix& gpsData, float heading){
     std::string message = "{";
-    message += "\"timestamp\":\"" + getISOTimestamp(gpsData.header.stamp.sec, gpsData.header.stamp.nanosec) + "\",";
+    message += "\"timestamp\":\"" + getCurrentISOTimestampPosition() + "\",";
     message += "\"latitude\":" + std::to_string(gpsData.latitude) + ",";
     message += "\"longitude\":" + std::to_string(gpsData.longitude) + ",";
     message += "\"heading\":" + std::to_string(heading);

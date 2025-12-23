@@ -102,7 +102,7 @@ ros_interfaces::msg::State BarkaSystemSimulator::GenerateStateMessage() {
 ros_interfaces::msg::Detection BarkaSystemSimulator::GenerateObstacleMessage() {
     ros_interfaces::msg::Detection msg;
     
-    double obstacle_distance = GetRandomDouble(5.0, 50.0); 
+    double obstacle_distance = GetRandomDouble(2.0, 15.0); 
     double obstacle_bearing = GetRandomDouble(-M_PI, M_PI);
     
     msg.x = obstacle_distance * cos(obstacle_bearing);

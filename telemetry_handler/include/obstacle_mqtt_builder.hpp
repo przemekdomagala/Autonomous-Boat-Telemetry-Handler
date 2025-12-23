@@ -8,13 +8,7 @@
 #include <cmath>
 #include <chrono>
 
-inline std::string getISOTimestampObstacle(int64_t sec, uint32_t nanosec = 0) {
-    auto t = static_cast<std::time_t>(sec);
-    std::tm tm = *std::gmtime(&t);
-    std::ostringstream oss;
-    oss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S") << "Z";
-    return oss.str();
-}
+
 
 inline std::string getCurrentISOTimestampObstacle() {
     auto now = std::chrono::system_clock::now();
@@ -45,7 +39,7 @@ inline std::string buildObstacleMqttMessage(const sensor_msgs::msg::NavSatFix& o
     float distance = calculateDistance(boatLat, boatLon, obstacleData.latitude, obstacleData.longitude);
     
     std::string message = "{";
-    message += "\"timestamp\":\"" + getISOTimestampObstacle(obstacleData.header.stamp.sec, obstacleData.header.stamp.nanosec) + "\",";
+    message += "\"timestamp\":\"" + getCurrentISOTimestampObstacle() + "\",";
     message += "\"latitude\":" + std::to_string(obstacleData.latitude) + ",";
     message += "\"longitude\":" + std::to_string(obstacleData.longitude) + ",";
     message += "\"distance\":" + std::to_string(distance);
